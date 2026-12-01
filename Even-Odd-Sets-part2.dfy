@@ -134,10 +134,54 @@ predicate isSet(s: seq<int>) {
 }
 
 // hint don't use return statements. Set b instead.
-// method checkSet(s: seq<int>) returns (b: bool)
-//   ensures b <==> isSet(s)
-// { // TODO: complete this method
-// }
+ method checkSet(s: seq<int>) returns (b: bool)
+   ensures b <==> isSet(s)
+ { // TODO: complete this method
+   
+  var d:= true;
+  var i: int := 0;
+  var difCount: int := 0;
+  while i < |s|
+    invariant 0 <= i <= |s|
+    //invariant d ==> forall q :: 0 <= q  < i < |s| ==> s[q] != s[i]
+    //invariant d ==>forall p,q ::  (0 <= q  < p <= i < |s|) ==> s[q] != s[p]
+    invariant !d ==> !isSet(s)
+    invariant difCount > i ==> d
+    decreases |s| -i
+  {
+    var j: int := 0;
+    while j < |s|
+      invariant !d ==> !isSet(s)
+      invariant j<=|s|
+      decreases |s| -j
+    {
+      if (i == j){}
+      else if(s[i] == s[j]){
+        d:= false;
+        assert !d <==> s[i] == s[j];
+        assert !d <==> !isSet(s);
+        //invariant !d ==> exists r :: (r in s && !isEven(r))
+        assert !d ==> exists p,q :: (0 <=p<|s| && 0<=q<|s| && p != q && s[p] == s[q]);   
+      }
+      else if (j < i){
+        difCount := difCount + 1;
+      }
+      j:= j + 1;
+    } 
+    assert !d ==> !isSet(s);
+    //assert d ==> forall q ::  (0 <= q < i < |s|) ==> s[q] != s[i];
+    i:= i + 1;
+  }
+  b := d;
+  
+  //assert b ==>!(exists p,q :: (0 <=p<= i && 0<=q<= i && p != q && s[p] == s[q]));
+  //assert b ==> forall p,q :: (0 <= q < p < |s|) ==> s[p] != s[q];
+  //assert (forall p,q :: (0 <= q < p < |s|) ==> s[p] != s[q]) ==> isSet(s);
+  //assert b ==> isSet(s);
+  assert !isSet(s) ==> !b;
+  assert !b ==> !isSet(s);
+  assert b <==> isSet(s);
+ }
 
 /* An even set is a set where all elements are even */
 ghost predicate isEvenSet(s: seq<int>) {
@@ -145,10 +189,34 @@ ghost predicate isEvenSet(s: seq<int>) {
   forall i :: 0 <= i < |s| ==> isEven(s[i])
 } 
 
-// method checkEvenSet(s: seq<int>) returns (b: bool)
-//   ensures b <==> isEvenSet(s)
-// { // TODO: complete this method
-// }
+
+ method checkEvenSet(s: seq<int>) returns (b: bool)
+   ensures b <==> isEvenSet(s)
+ { // TODO: complete this method
+  var d: bool := true;
+  var i: int := 0;
+  
+  while i < |s|
+    invariant 0 <= i <= |s|
+    invariant d ==> forall j :: 0 <= j < i ==> isEven(s[j])
+    invariant !d ==> exists r :: (r in s && !isEven(r))
+    decreases |s| -i
+  {
+    if ((s[i])%2 == 1){
+      d:=false;
+      assert !isEven(s[i]);
+      assert exists r :: (r in s && !isEven(r));
+      assert !d ==> exists r :: (r in s && !isEven(r));
+    }
+    else if (d){
+      ModuloEven(s[i]);
+      assert isEven(s[i]);
+      assert d;
+    }
+    i:= i + 1;
+  }
+  b := d;
+ }
 
 /* An odd set is a set where all elements are odd */
 ghost predicate isOddSet(s: seq<int>) {
@@ -156,10 +224,33 @@ ghost predicate isOddSet(s: seq<int>) {
   forall i :: 0 <= i < |s| ==> isOdd(s[i])
 }
 
-// method checkOddSet(s: seq<int>) returns (b: bool)
-//   ensures b <==> isOddSet(s)
-// { // TODO: complete this method
-// }
+ method checkOddSet(s: seq<int>) returns (b: bool)
+   ensures b <==> isOddSet(s)
+ { // TODO: complete this method
+  var d: bool := true;
+  var i: int := 0;
+  
+  while i < |s|
+    invariant 0 <= i <= |s|
+    invariant d ==> forall j :: 0 <= j < i ==> isOdd(s[j])
+    invariant !d ==> exists r :: (r in s && !isOdd(r))
+    decreases |s| -i
+  {
+    if ((s[i])%2 == 0){
+      d:=false;
+      assert !isOdd(s[i]);
+      assert exists r :: (r in s && !isOdd(r));
+      assert !d ==> exists r :: (r in s && !isOdd(r));
+    }
+    else if (d){
+      ModuloOdd(s[i]);
+      assert isOdd(s[i]);
+      assert d;
+    }
+    i:= i + 1;
+  }
+  b := d;
+}
 
 /*** Set Operations ***/
 
@@ -194,11 +285,17 @@ method union(s1: seq<int>, s2: seq<int>) returns (t: seq<int>)
   ensures forall x: int :: x in t <==> (x in s1 || x in s2)
 { // TODO: Implement the method
   t := s1;
-
+  assert forall p: int :: (p in s1)==> p in t;
   for i := 0 to |s2|
+  invariant isSet(t)
+  invariant forall p: int :: p in t ==> (p in s1 || p in s2)
+  invariant forall p: int :: (p in s1) ==> p in t
+  invariant forall p: int :: 0<=p<i ==> s2[p] in t
+  invariant 0 <= i <= |s2|
   {
     t := addToSet(t, s2[i]);
   }
+  
 }
 
 /* Intersects two sets s1 and s2, returning a new set t */
@@ -212,11 +309,24 @@ method intersection(s1: seq<int>, s2: seq<int>) returns (t: seq<int>)
   ensures |t| <= |s1|
 { // TODO: Implement the method
   t := [];
+  var tSize := 0;
+  assert isSet(t);
+  assert (tSize == |t|);
 
   for i := 0 to |s1|
+  invariant isSet(t)
+  invariant forall x: int :: x in t ==> (x in s1 && x in s2)
+  //invariant |t| <= |s1|
+  invariant forall p: int :: 0 <= p <i && s1[p] in s2 ==> s1[p] in t
+  invariant 0 <= i <= |s1|
   {
     if s1[i] in s2 {
-      t := t + [s1[i]];
+      tSize := tSize + 1;
+      t := addToSet(t,s1[i]);
+      assert (tSize == |t|);
+      assert (s1[i] in s1);
+      assert (s1[i] in s2);
+      assert (s1[i] in t);
     }
   }
 }
@@ -234,9 +344,14 @@ method difference(s1: seq<int>, s2: seq<int>) returns (t: seq<int>)
    t := [];
 
   for i := 0 to |s1|
+  invariant isSet(t)
+  invariant forall x: int :: x in t ==> (x in s1 && !(x in s2))
+  //invariant |t| <= |s1|
+  invariant forall p: int :: 0 <= p <i && !(s1[p] in s2) ==> s1[p] in t
+  invariant 0 <= i <= |s1|
   {
     if s1[i] !in s2 {
-      t := t + [s1[i]];
+      t := addToSet(t,s1[i]);
     }
   }
 }
@@ -254,6 +369,11 @@ method setScale(s: seq<int>, n: int) returns (t: seq<int>)
   t := [];
 
   for i := 0 to |s|
+  invariant isSet(t)
+  //invariant forall x: int :: x in t ==> (exists y :: y in s && x == y * n)
+  //invariant |t| <= |s1|
+  invariant forall x: int :: 0 <= x <i ==> s[x] * n in t
+  invariant 0 <= i <= |s|
   {
   t := addToSet(t, s[i] * n);
   }
@@ -270,11 +390,18 @@ method setProduct(s1: seq<int>, s2: seq<int>) returns (t: seq<int>)
     exists n, m :: n in s1 && m in s2 && x == n * m
   ensures forall n, m :: n in s1 && m in s2 ==> n * m in t
 { // TODO: Implement the method
-t := [];
-
+  t := [];
+  assert isSet(t);
   for i := 0 to |s1|
+  invariant isSet(t)
+  //invariant forall x: int :: x in t ==> (exists y :: y in s && x == y * n)
+  //invariant |t| <= |s1|
+  //invariant forall x: int :: 0 <= x <i ==> 
+  invariant 0 <= i <= |s1|
   {
     for j := 0 to |s2|
+    invariant isSet(t);
+    invariant 0 <= j <= |s2|
     {
       t := addToSet(t, s1[i] * s2[j]);
     }
