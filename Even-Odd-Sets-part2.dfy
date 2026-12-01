@@ -1,5 +1,6 @@
 /* Parts 1 + 2 combined.
    Team members and student IDs: TODO - add before submission.
+	Conor McCarthy 23372443
 */
 
 /*** Even ***/
@@ -428,7 +429,3 @@ method invertParitySet(s: seq<int>) returns (t:seq<int>)
   }
 }
 
-method Main() {
-  print isSet([1, 2, 3]), "\n";
-  print isSet([1, 2, 1]), "\n";
-}
