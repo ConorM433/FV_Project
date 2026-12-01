@@ -1,6 +1,7 @@
 /* Parts 3.
    Team members and student IDs: TODO - add before submission.
 	Conor McCarthy 23372443
+  Lloyd McNally  22336485
 */
 
 /*** Even ***/
@@ -129,9 +130,50 @@ predicate isSet(s: seq<int>) {
 
 // hint don't use return statements. Set b instead.
 method checkSet(s: seq<int>) returns (b: bool)
-  ensures b <==> isSet(s) //TODO
-{ // TODO: fill in your code here and prove method correct
-}
+  ensures b <==> isSet(s) { // TODO: complete this method
+   
+  var d:= true;
+  var i: int := 0;
+  var difCount: int := 0;
+  while i < |s|
+    invariant 0 <= i <= |s|
+    //invariant d ==> forall q :: 0 <= q  < i < |s| ==> s[q] != s[i]
+    //invariant d ==>forall p,q ::  (0 <= q  < p <= i < |s|) ==> s[q] != s[p]
+    invariant !d ==> !isSet(s)
+    decreases |s| -i
+  {
+    var j: int := i+1;
+    while j < |s|
+      invariant !d ==> !isSet(s)
+      invariant j<=|s|
+      decreases |s| -j
+    {
+      if (i == j){}
+      else if(s[i] == s[j]){
+        d:= false;
+        assert !d <==> s[i] == s[j];
+        assert !d <==> !isSet(s);
+        //invariant !d ==> exists r :: (r in s && !isEven(r))
+        assert !d ==> exists p,q :: (0 <=p<|s| && 0<=q<|s| && p != q && s[p] == s[q]);   
+      }
+      else{
+        difCount := difCount + 1;
+      }
+      j:= j + 1;
+    } 
+    assert !d ==> !isSet(s);
+    //assert d ==> forall q ::  (0 <= q < i < |s|) ==> s[q] != s[i];
+    i:= i + 1;
+  }
+  b := d;
+  //assert b ==>!(exists p,q :: (0 <=p<= i && 0<=q<= i && p != q && s[p] == s[q]));
+  //assert b ==> forall p,q :: (0 <= q < p < |s|) ==> s[p] != s[q];
+  //assert (forall p,q :: (0 <= q < p < |s|) ==> s[p] != s[q]) ==> isSet(s);
+  //assert b ==> isSet(s);
+  assert !isSet(s) ==> !b;
+  assert !b ==> !isSet(s);
+  assert b <==> isSet(s);
+ }
 
 /* An even set is a set where all elements are even */
 ghost predicate isEvenSet(s: seq<int>) {
@@ -140,8 +182,36 @@ ghost predicate isEvenSet(s: seq<int>) {
 
 method checkEvenSet(s: seq<int>) returns (b: bool)
   ensures b <==> isEvenSet(s)
-{ // TODO: fill in your code here and prove method correct
-}
+{ 
+  var d: bool := true;
+  var i: int := 0;
+  
+    
+  while i < |s|
+    invariant 0 <= i <= |s|
+    invariant d ==> forall j :: 0 <= j < i ==> isEven(s[j])
+    invariant !d ==> exists r :: (r in s && !isEven(r))
+    decreases |s| -i
+  {
+    if ((s[i])%2 == 1){
+      d:=false;
+      assert !isEven(s[i]);
+      assert exists r :: (r in s && !isEven(r));
+      assert !d ==> exists r :: (r in s && !isEven(r));
+    }
+    else if (d){
+      ModuloEven(s[i]);
+      assert isEven(s[i]);
+      assert d;
+    }
+    i:= i + 1;
+  }
+  b := d && isSet(s);
+
+  assert !b ==> !isEvenSet(s);
+  //TODO: Prove this
+  assert b ==> isEvenSet(s);
+ }
 
 /* An odd set is a set where all elements are odd */
 ghost predicate isOddSet(s: seq<int>) {
@@ -150,7 +220,33 @@ ghost predicate isOddSet(s: seq<int>) {
 
 method checkOddSet(s: seq<int>) returns (b: bool)
   ensures b <==> isOddSet(s)
-{ // TODO: fill in your code here and prove method correct
+{ // TODO: complete this method
+  var d: bool := true;
+  var i: int := 0;
+  
+  while i < |s|
+    invariant 0 <= i <= |s|
+    invariant d ==> forall j :: 0 <= j < i ==> isOdd(s[j])
+    invariant !d ==> exists r :: (r in s && !isOdd(r))
+    decreases |s| -i
+  {
+    if ((s[i])%2 == 0){
+      d:=false;
+      assert !isOdd(s[i]);
+      assert exists r :: (r in s && !isOdd(r));
+      assert !d ==> exists r :: (r in s && !isOdd(r));
+    }
+    else if (d){
+      ModuloOdd(s[i]);
+      assert isOdd(s[i]);
+      assert d;
+    }
+    i:= i + 1;
+  }
+  b := d && isSet(s);
+
+  //Todo: Prove this
+  assert b ==> isOddSet(s);
 }
 
 /*** Set Operations ***/
