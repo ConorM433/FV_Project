@@ -134,45 +134,70 @@ method checkSet(s: seq<int>) returns (b: bool)
    
   var d:= true;
   var i: int := 0;
-  var difCount: int := 0;
+  var ij: int := 0;
   while i < |s|
     invariant 0 <= i <= |s|
     //invariant d ==> forall q :: 0 <= q  < i < |s| ==> s[q] != s[i]
     //invariant d ==>forall p,q ::  (0 <= q  < p <= i < |s|) ==> s[q] != s[p]
     invariant !d ==> !isSet(s)
+    invariant i == |s| ==> d
+    invariant !d ==> i < |s|
+    invariant d && ij == |s|*|s| ==>forall p,q ::  (0 <= q  < p <= i < |s|) ==> s[q] != s[p]
     decreases |s| -i
   {
-    var j: int := i+1;
+    var j: int := 0;
     while j < |s|
+      invariant 0<= j<=|s|
       invariant !d ==> !isSet(s)
       invariant j<=|s|
+      invariant d && i == |s| ==>forall p, q :: 0 <= p < |s| && 0 <= q < |s| && s[p] == s[q] ==> p == q
+      invariant d && i == |s| ==>isSet(s)
+      
+      //invariant exists p,q :: (0 <=p<|s| && 0<=q<|s| && p != q && s[p] == s[q]) ==> j<|s|
       decreases |s| -j
     {
-      if (i == j){}
-      else if(s[i] == s[j]){
-        d:= false;
-        assert !d <==> s[i] == s[j];
-        assert !d <==> !isSet(s);
-        //invariant !d ==> exists r :: (r in s && !isEven(r))
-        assert !d ==> exists p,q :: (0 <=p<|s| && 0<=q<|s| && p != q && s[p] == s[q]);   
+      if(s[i] == s[j]){
+        d:= (i==j);
+        assert d ==> i==j;
+        assert !d <==> s[i] == s[j] && i != j;
+        assert !d ==> (exists p,q :: (0 <=p<|s| && 0<=q<|s| && p != q && s[p] == s[q]));   
       }
-      else{
-        difCount := difCount + 1;
+      if (!d){
+        break;
       }
       j:= j + 1;
+      ij:= i*j;
     } 
-    assert !d ==> !isSet(s);
-    //assert d ==> forall q ::  (0 <= q < i < |s|) ==> s[q] != s[i];
+    if (!d){
+      assert !isSet(s);
+      break;
+    }
     i:= i + 1;
+    
+    //assert d ==> forall q ::  (0 <= q < i < |s|) ==> s[q] != s[i];
+    
+    //if (innerCount == |s|){outerCount := outerCount +1;}
   }
+  //assert i<|s| <==> !isSet(s);
+  //assert i==|s| <==> isSet(s);
+  
+
+  assert d && i==|s| ==> forall p, q :: 0 <= p < |s| && 0 <= q < |s| && s[p] == s[q] ==> p == q;
+  assert i!=|s| <==> !d;
+  assert !d ==> (exists p,q :: (0 <=p<|s| && 0<=q<|s| && p != q && s[p] == s[q]));
+
+  
+  assert (forall p, q :: 0 <= p < |s| && 0 <= q < |s| && s[p] == s[q] ==> p == q) <==> isSet(s);
+  assert (exists p,q :: (0 <=p<|s| && 0<=q<|s| && p != q && s[p] == s[q])) <==> !isSet(s);
+
+  assert ((d==> isSet(s)) && (!d==> !isSet(s))) <==> (d <==> isSet(s));
+
+
   b := d;
-  //assert b ==>!(exists p,q :: (0 <=p<= i && 0<=q<= i && p != q && s[p] == s[q]));
-  //assert b ==> forall p,q :: (0 <= q < p < |s|) ==> s[p] != s[q];
-  //assert (forall p,q :: (0 <= q < p < |s|) ==> s[p] != s[q]) ==> isSet(s);
   //assert b ==> isSet(s);
-  assert !isSet(s) ==> !b;
+  //assert !isSet(s) ==> !b;
   assert !b ==> !isSet(s);
-  assert b <==> isSet(s);
+  //assert b <==> isSet(s);
  }
 
 /* An even set is a set where all elements are even */
